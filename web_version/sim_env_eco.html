@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratoire d'économie vivante</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1ef;--panel:#fbfcfb;--ink:#17262b;--mut:#5d6f73;--line:#cfd8d6;--c1:#0b7a75;--c2:#c27a12;--c3:#7a3fb0;--c4:#c23b4a;--c5:#2f6fd0;--c6:#4c8a2b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a1d;--panel:#16252a;--ink:#e3eeee;--mut:#8da3a6;--line:#27393e;--c1:#3fc9c0;--c2:#e5a33a;--c3:#b98af0;--c4:#f0707e;--c5:#6aa2f5;--c6:#8fcf63}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif}
+header{padding:14px 18px 6px}h1{margin:0;font:600 22px/1.2 Georgia,"Times New Roman",serif}
+header p{margin:2px 0 0;color:var(--mut);max-width:70ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button.pri{background:var(--c1);color:#fff;border-color:var(--c1)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--c5);outline-offset:1px}
+label{display:flex;align-items:center;gap:6px;color:var(--mut)}input[type=range]{width:110px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:12px 18px 0}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.k b{display:block;font:600 20px Georgia,serif}.k span{color:var(--mut);font-size:12px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px;padding:12px 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.card h2{margin:0 0 4px;font:600 15px Georgia,serif}canvas{width:100%;height:170px;display:block}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}.lg i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+.need{display:grid;grid-template-columns:120px 1fr 78px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.trk{height:10px;background:var(--line);border-radius:5px;position:relative;overflow:hidden}.trk div{position:absolute;inset:0 auto 0 0;border-radius:5px}
+.trk .w{opacity:.28}.wrap{overflow:auto}
+textarea{width:100%;height:260px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+pre{margin:6px 0 0;max-height:260px;overflow:auto;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);padding:8px;border-radius:6px}
+.wide{grid-column:1/-1}small{color:var(--mut)}#err{color:var(--c4)}
+</style></head><body>
+<header><h1>Simulation d'un environement économique</h1>
+<p>Personnes, foyers, entreprises et États interconnectés. Chaque tick vaut un mois. Modifiez les données JSON ou les curseurs, puis observez les états évoluer.</p></header>
+<div class="bar">
+<button class="pri" id="play">Lancer</button><button id="step">+ 1 mois</button><button id="reset">Réinitialiser</button>
+<label>Vitesse <input type="range" id="spd" min="1" max="40" value="8"><span id="spdv">8/s</span></label>
+<label>Impôt revenu <input type="range" id="tr" min="0" max="60" value="20"><span id="trv"></span></label>
+<label>Impôt société <input type="range" id="tc" min="0" max="60" value="25"><span id="tcv"></span></label>
+<label>Allocations <input type="range" id="ta" min="0" max="200" value="80"><span id="tav"></span></label>
+</div>
+<div class="kpis" id="kpis"></div>
+<main>
+<div class="card"><h2>Satisfaction moyenne et besoins</h2><canvas id="c1"></canvas><div class="lg" id="l1"></div></div>
+<div class="card"><h2>Besoins de Maslow : niveau et poids d'attention</h2><div id="maslow"></div><small>Barre pleine : niveau atteint. Barre pâle : poids du besoin dans la satisfaction. Les poids se chevauchent : un besoin supérieur compte déjà un peu avant que le précédent soit comblé.</small></div>
+<div class="card"><h2>Production et revenus des ménages</h2><canvas id="c2"></canvas><div class="lg" id="l2"></div></div>
+<div class="card"><h2>Chômage et pauvreté</h2><canvas id="c3"></canvas><div class="lg" id="l3"></div></div>
+<div class="card"><h2>Prix par secteur</h2><canvas id="c4"></canvas><div class="lg" id="l4"></div></div>
+<div class="card"><h2>Finances de l'État</h2><canvas id="c5"></canvas><div class="lg" id="l5"></div></div>
+<div class="card"><h2>Inégalités (Gini des revenus)</h2><canvas id="c6"></canvas><div class="lg" id="l6"></div></div>
+<div class="card"><h2>Inspecteur d'entités</h2>
+<label>Type <select id="itype"><option value="personnes">Personne</option><option value="foyers">Foyer</option><option value="entreprises">Entreprise</option><option value="etats">État</option></select>
+<select id="iid"></select></label><pre id="ins"></pre></div>
+<div class="card wide"><h2>Données (JSON extensible)</h2>
+<small>Ajoutez des États, entreprises, types de foyers ou des personnes dans personnes_extra. Tout champ inconnu est conservé et visible dans le panneau inspecteur d'entité.</small>
+<textarea id="cfg" spellcheck="false"></textarea>
+<p><button class="pri" id="apply">Appliquer et réinitialiser</button> <button id="exp">Copier le JSON</button> <span id="err"></span></p></div>
+</main>
+<script>
+const def={
+ params:{graine:42,nbFoyers:60,prixBase:{alimentation:300,industrie:200,services:250},partConso:{industrie:0.45,services:0.55},tauxEpargne:0.15},
+ etats:[{id:"E1",nom:"République A",impotRevenu:0.2,impotSociete:0.25,allocation:0.8,fonctionnaires:8}],
+ entreprises:[
+  {id:"F1",nom:"AgriPlus",secteur:"alimentation",etat:"E1",employes:26,productivite:8,salaire:1700,capital:20000},
+  {id:"F2",nom:"Forge Nord",secteur:"industrie",etat:"E1",employes:22,productivite:12,salaire:1800,capital:20000},
+  {id:"F3",nom:"ServiPro",secteur:"services",etat:"E1",employes:16,productivite:10,salaire:1800,capital:20000},
+  {id:"F4",nom:"Café & Co",secteur:"services",etat:"E1",employes:10,productivite:10,salaire:1700,capital:12000}],
+ types_foyers:[{type:"seul",poids:0.3,adultes:1,enfants:0},{type:"couple",poids:0.2,adultes:2,enfants:0},{type:"famille",poids:0.35,adultes:2,enfants:2},{type:"monoparental",poids:0.1,adultes:1,enfants:2},{type:"retraites",poids:0.05,adultes:2,enfants:0,ageMin:66}],
+ personnes_extra:[]
+};
+const $=id=>document.getElementById(id);
+const needs=["Physiologique","Sécurité","Affection","Estime","Accomplissement"];
+const NCOL=["--c4","--c2","--c3","--c5","--c6"];
+let S,H,timer=null,acc=0,rnd;
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const sig=x=>1/(1+Math.exp(-x));
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const avg=a=>a.length?sum(a)/a.length:0;
+const R=(a,b)=>a+rnd()*(b-a);
+function pick(list){let t=sum(list.map(x=>x.poids)),r=rnd()*t;for(const x of list){r-=x.poids;if(r<=0)return x}return list[0]}
+function init(cfg){
+ rnd=mul(cfg.params.graine||1);H=null;
+ S={cfg,t:0,personnes:[],foyers:[],entreprises:[],etats:[],prix:{...cfg.params.prixBase},dette:{},n:0};
+ S.etats=cfg.etats.map(e=>({...e,dette:0,recettes:0,depenses:0,servicePublic:0,leader:null,fonctionnairesIds:[]}));
+ S.entreprises=cfg.entreprises.map(f=>({...f,staff:[],dirigeant:null,ventes:0,profit:0,utilisation:0}));
+ let pid=0,fid=0;
+ const addP=(age,role,foyer,over={})=>{const p={id:"P"+(++pid),age,role,foyer:foyer.id,competence:+R(.7,1.5).toFixed(2),sociabilite:+R(.8,1.2).toFixed(2),emploi:null,revenu:0,
+  niveaux:[.6,.5,.5,.4,.3].map(x=>cl(x+R(-.1,.1))),poids:[1,1,1,1,1],satisfaction:.5,...over};S.personnes.push(p);foyer.membres.push(p.id);return p};
+ for(let i=0;i<cfg.params.nbFoyers;i++){const ty=pick(cfg.types_foyers);
+  const f={id:"H"+(++fid),type:ty.type,membres:[],financeurs:[],aCharge:[],epargne:Math.round(R(500,6000)),revenu:0,budget:0,
+   alim:0,conso:0,etat:S.etats[Math.floor(rnd()*S.etats.length)].id};S.foyers.push(f);
+  for(let a=0;a<ty.adultes;a++)addP(ty.ageMin?Math.round(R(ty.ageMin,80)):Math.round(R(22,62)),ty.ageMin?"retraité":"chômeur",f);
+  for(let c=0;c<ty.enfants;c++)addP(Math.round(R(1,17)),"enfant",f);}
+ for(const x of cfg.personnes_extra||[]){let f=S.foyers.find(h=>h.id===x.foyer);if(!f){f={id:"H"+(++fid),type:"seul",membres:[],financeurs:[],aCharge:[],epargne:1000,revenu:0,budget:0,alim:0,conso:0,etat:S.etats[0].id};S.foyers.push(f)}
+  addP(x.age||30,x.role||"chômeur",f,x)}
+ // Emplois initiaux : adultes actifs répartis entre entreprises, un dirigeant par entreprise, fonctionnaires par État
+ const pool=S.personnes.filter(p=>p.role==="chômeur").sort(()=>rnd()-.5);
+ for(const e of S.etats){for(let i=0;i<e.fonctionnaires&&pool.length;i++){const p=pool.pop();p.role=i===0?"dirigeant_état":"fonctionnaire";p.emploi=e.id;e.fonctionnairesIds.push(p.id);if(i===0)e.leader=p.id}}
+ for(const f of S.entreprises){for(let i=0;i<f.employes&&pool.length;i++){const p=pool.pop();hire(f,p,i===0)}}
+ S.hist={sat:[],b0:[],b1:[],b2:[],b3:[],b4:[],pib:[],rev:[],chom:[],pauv:[],pA:[],pI:[],pS:[],rec:[],dep:[],dette:[],gini:[]};
+ classify();updateSliders();fillInspector();
+}
+function hire(f,p,boss){p.role=boss&&!f.dirigeant?"dirigeant":"employé";p.emploi=f.id;(p.role==="dirigeant"?f.dirigeant=p.id:f.staff.push(p.id))}
+function classify(){for(const h of S.foyers){const m=h.membres.map(id=>S.personnes.find(p=>p.id===id));h.financeurs=m.filter(p=>["employé","dirigeant","fonctionnaire","dirigeant_état","retraité"].includes(p.role)).map(p=>p.id);h.aCharge=m.filter(p=>!h.financeurs.includes(p.id)).map(p=>p.id)}}
+const wageOf=(p,F)=>{if(p.role==="employé"){const f=F[p.emploi];return f.salaire*p.competence}if(p.role==="dirigeant"){return F[p.emploi].salaire*3.2}
+ if(p.role==="fonctionnaire")return 1900;if(p.role==="dirigeant_état")return 4000;return 0};
+function tick(){
+ const C=S.cfg.params,E=Object.fromEntries(S.etats.map(e=>[e.id,e])),F=Object.fromEntries(S.entreprises.map(f=>[f.id,f])),P=Object.fromEntries(S.personnes.map(p=>[p.id,p])),H_=Object.fromEntries(S.foyers.map(h=>[h.id,h]));
+ S.t++;const et0=S.etats[0];
+ for(const e of S.etats){e.recettes=0;e.depenses=0}
+ // Vieillissement
+ if(S.t%12===0)for(const p of S.personnes){p.age++;if(p.role==="enfant"&&p.age>=18)p.role="chômeur";if(["employé","dirigeant"].includes(p.role)&&p.age>=65){const f=F[p.emploi];if(f){f.staff=f.staff.filter(i=>i!==p.id);if(f.dirigeant===p.id)f.dirigeant=null}p.emploi=null;p.role="retraité"}classify()}
+ // Revenus
+ const allocU=et0.allocation*900,allocE=et0.allocation*200,pension=et0.allocation*1400;
+ for(const p of S.personnes){const e=E[H_[p.foyer].etat];let w=wageOf(p,F);if(p.role==="retraité")w=pension;
+  const tax=["employé","dirigeant","fonctionnaire","dirigeant_état"].includes(p.role)?w*e.impotRevenu:0;e.recettes+=tax;
+  p.brut=w;p.revenu=w-tax;if(p.role==="chômeur"){p.revenu=allocU;}
+  if(p.role==="enfant"){p.revenu=allocE;}}
+ // Foyers : budget, alimentation d'abord
+ const D={alimentation:0,industrie:0,services:0};
+ for(const h of S.foyers){h.revenu=sum(h.membres.map(i=>P[i].revenu));const n=h.membres.length;
+  h.budget=h.revenu+Math.max(0,h.epargne*.1);const need=n*S.prix.alimentation;h.dA=Math.min(h.budget,need);
+  const left=h.budget-h.dA;h.dEpargne=Math.max(0,left)*C.tauxEpargne;const R_=Math.max(0,left-h.dEpargne);
+  h.dI=R_*C.partConso.industrie;h.dS=R_*C.partConso.services;D.alimentation+=h.dA;D.industrie+=h.dI;D.services+=h.dS;h.depenseDiscret=R_}
+ // Entreprises : ventes
+ let pib=0;const cap={alimentation:0,industrie:0,services:0};
+ for(const f of S.entreprises){f.cap=(f.staff.length+(f.dirigeant?1:0))*f.productivite*S.prix[f.secteur];cap[f.secteur]+=f.cap}
+ const fulfil={};for(const s in D)fulfil[s]=D[s]>0?Math.min(1,cap[s]/D[s]):1;
+ for(const f of S.entreprises){const s=f.secteur,share=cap[s]>0?f.cap/cap[s]:0;f.ventes=Math.min(f.cap,D[s]*share);
+  const e=E[f.etat];let wages=0;for(const i of f.staff)wages+=P[i].brut;if(f.dirigeant)wages+=P[f.dirigeant].brut;
+  f.profit=f.ventes-wages;const it=Math.max(0,f.profit)*e.impotSociete;e.recettes+=it;f.capital+=f.profit-it;pib+=f.ventes;
+  f.utilisation=f.cap>0?f.ventes/f.cap:0;f.masseSalariale=Math.round(wages);
+  const unemp=S.personnes.filter(p=>p.role==="chômeur"&&p.age>=18);
+  if(f.utilisation>.92&&f.capital>0&&unemp.length){hire(f,unemp[Math.floor(rnd()*unemp.length)],!f.dirigeant);classify()}
+  else if(f.utilisation>.92&&!unemp.length)f.salaire*=1.01;
+  else if((f.utilisation<.6||f.capital<0)&&f.staff.length>3){const id=f.staff.pop(),p=P[id];p.role="chômeur";p.emploi=null;classify();if(f.capital<0)f.capital=0}
+  else if(f.profit<0)f.salaire*=.998}
+ for(const s in S.prix){const r=cap[s]>0?D[s]/cap[s]:1;S.prix[s]=Math.max(C.prixBase[s]*.4,S.prix[s]*(1+cl(.08*(r-1),-.04,.04)))}
+ // Règlement des foyers
+ for(const h of S.foyers){const n=h.membres.length;const qA=h.dA/S.prix.alimentation*fulfil.alimentation;h.alim=cl(qA/n);
+  const spentI=h.dI*fulfil.industrie,spentS=h.dS*fulfil.services;const refund=h.dA*(1-fulfil.alimentation)+h.dI*(1-fulfil.industrie)+h.dS*(1-fulfil.services);
+  h.epargne+=h.revenu-h.dA-h.dI-h.dS+refund;
+  h.epargne=Math.max(0,h.epargne);h.consoI=cl(spentI/n/(C.prixBase.industrie*1.5));h.consoS=cl(spentS/n/(C.prixBase.services*1.5));h.conso=(h.consoI+h.consoS)/2}
+ // État
+ for(const e of S.etats){const fonc=e.fonctionnairesIds.length;let dep=0;for(const id of e.fonctionnairesIds)dep+=P[id].brut;
+  for(const p of S.personnes){if(E[H_[p.foyer].etat]!==e)continue;if(["chômeur","enfant","retraité"].includes(p.role))dep+=p.role==="chômeur"?allocU:p.role==="enfant"?allocE:pension}
+  const pop=S.personnes.length;e.depenses=dep;e.dette+=dep-e.recettes+e.dette*.002;e.servicePublic=cl(fonc/(pop*.05))}
+ // Besoins de Maslow
+ const wages=S.personnes.filter(p=>p.brut>0).map(p=>p.brut).sort((a,b)=>a-b),med=wages[Math.floor(wages.length/2)]||1500;
+ for(const p of S.personnes){const h=H_[p.foyer],e=E[h.etat],n=h.membres.length,act=p.emploi&&["employé","dirigeant","fonctionnaire","dirigeant_état"].includes(p.role);
+  const tg=[];tg[0]=h.alim;
+  tg[1]=.45*Math.min(1,h.epargne/(3*n*S.prix.alimentation))+.3*Math.min(1,h.revenu/(n*600))+.25*e.servicePublic;
+  tg[2]=cl((n===1?.35:.55+.1*Math.min(3,n-1))*p.sociabilite-.25*(1-h.alim));
+  const st=p.role==="enfant"?.55:act||p.role==="retraité"?.5+.5*Math.tanh(p.brut/med-1):.15;
+  tg[3]=cl(.6*st+.4*h.conso);
+  tg[4]=p.role==="enfant"?.4+.4*e.servicePublic:act?cl(.3+.5*Math.min(1,p.competence/1.2)+.2*h.consoS):p.role==="retraité"?.4+.3*h.conso:.1+.2*h.consoS;
+  for(let i=0;i<5;i++)p.niveaux[i]+=.15*(cl(tg[i])-p.niveaux[i]);
+  p.poids=p.niveaux.map((_,i)=>i===0?1:.15+.85*sig(10*(p.niveaux[i-1]-.55)));
+  p.satisfaction=sum(p.niveaux.map((l,i)=>l*p.poids[i]))/sum(p.poids)}
+ // Historique
+ const act=S.personnes.filter(p=>p.age>=18&&p.age<65),ch=act.filter(p=>p.role==="chômeur").length/Math.max(1,act.length);
+ const revs=S.foyers.map(h=>h.revenu/h.membres.length).sort((a,b)=>a-b);let g=0;const nn=revs.length,sm=sum(revs);revs.forEach((x,i)=>g+=(2*(i+1)-nn-1)*x);g=sm>0?g/(nn*sm):0;
+ const push=(k,v)=>{H[k].push(v);if(H[k].length>400)H[k].shift()};
+ const hh=S.hist;H=hh;
+ push("sat",avg(S.personnes.map(p=>p.satisfaction)));for(let i=0;i<5;i++)push("b"+i,avg(S.personnes.map(p=>p.niveaux[i])));
+ push("pib",pib);push("rev",sum(S.foyers.map(h=>h.revenu)));push("chom",ch);push("pauv",S.foyers.filter(h=>h.alim<.8).length/S.foyers.length);
+ push("pA",S.prix.alimentation);push("pI",S.prix.industrie);push("pS",S.prix.services);
+ push("rec",sum(S.etats.map(e=>e.recettes)));push("dep",sum(S.etats.map(e=>e.depenses)));push("dette",sum(S.etats.map(e=>e.dette)));push("gini",g);
+}
+// ---------- Affichage ----------
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function chart(cv,lg,series,fixed){const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext("2d");g.scale(dpr,dpr);
+ let all=series.flatMap(s=>s.d);let lo=fixed?fixed[0]:Math.min(...all,0),hi=fixed?fixed[1]:Math.max(...all,1);if(!all.length)return;if(!fixed){const pad=(hi-lo)*.08||1;hi+=pad;if(lo<0)lo-=pad}
+ const L=44,B=16,T=6,iw=w-L-6,ih=h-B-T;g.font="11px system-ui";g.fillStyle=css("--mut");g.strokeStyle=css("--line");g.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=T+ih*i/4;g.beginPath();g.moveTo(L,y);g.lineTo(w-6,y);g.stroke();const v=hi-(hi-lo)*i/4;g.fillText(Math.abs(v)>=1000?(v/1000).toFixed(0)+"k":(Math.abs(v)<10?v.toFixed(2):v.toFixed(0)),2,y+4)}
+ g.fillText("mois "+S.t,L,h-3);
+ for(const s of series){g.strokeStyle=css(s.c);g.lineWidth=1.8;g.beginPath();s.d.forEach((v,i)=>{const x=L+iw*(s.d.length<2?0:i/(s.d.length-1)),y=T+ih*(1-(v-lo)/(hi-lo||1));i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+ lg.innerHTML=series.map(s=>`<span><i style="background:var(${s.c})"></i>${s.n} ${s.d.length?(Math.abs(s.d[s.d.length-1])<10?s.d[s.d.length-1].toFixed(2):Math.round(s.d[s.d.length-1])):""}</span>`).join("")}
+const fmt=x=>Math.abs(x)>=1e6?(x/1e6).toFixed(2)+" M":Math.abs(x)>=1e3?(x/1e3).toFixed(1)+" k":x.toFixed(0);
+function draw(){const h=S.hist;if(!h.sat.length)return;const last=k=>h[k][h[k].length-1];
+ $("kpis").innerHTML=[["Mois",S.t],["Personnes",S.personnes.length],["Foyers",S.foyers.length],["Satisfaction",last("sat").toFixed(2)],["Chômage",(last("chom")*100).toFixed(1)+" %"],["PIB mensuel",fmt(last("pib"))],["Dette État",fmt(last("dette"))]].map(([a,b])=>`<div class="k"><b>${b}</b><span>${a}</span></div>`).join("");
+ chart($("c1"),$("l1"),[{n:"Satisf.",c:"--ink",d:h.sat},...needs.map((n,i)=>({n:n.slice(0,5)+".",c:NCOL[i],d:h["b"+i]}))],[0,1]);
+ chart($("c2"),$("l2"),[{n:"PIB",c:"--c1",d:h.pib},{n:"Revenus",c:"--c2",d:h.rev}]);
+ chart($("c3"),$("l3"),[{n:"Chômage",c:"--c4",d:h.chom},{n:"Foyers mal nourris",c:"--c3",d:h.pauv}],[0,1]);
+ chart($("c4"),$("l4"),[{n:"Aliment.",c:"--c6",d:h.pA},{n:"Industrie",c:"--c5",d:h.pI},{n:"Services",c:"--c2",d:h.pS}]);
+ chart($("c5"),$("l5"),[{n:"Recettes",c:"--c1",d:h.rec},{n:"Dépenses",c:"--c4",d:h.dep}]);
+ chart($("c6"),$("l6"),[{n:"Gini",c:"--c3",d:h.gini}],[0,1]);
+ const lv=needs.map((_,i)=>avg(S.personnes.map(p=>p.niveaux[i]))),w=needs.map((_,i)=>avg(S.personnes.map(p=>p.poids[i])));
+ $("maslow").innerHTML=needs.map((n,i)=>`<div class="need"><span>${n}</span><div class="trk"><div class="w" style="width:${w[i]*100}%;background:var(${NCOL[i]})"></div><div style="width:${lv[i]*100}%;height:5px;top:2.5px;background:var(${NCOL[i]})"></div></div><span>${lv[i].toFixed(2)} / ${w[i].toFixed(2)}</span></div>`).join("");
+ showIns()}
+function fillInspector(){const t=$("itype").value;$("iid").innerHTML=S[t].map(x=>`<option value="${x.id}">${x.id}${x.nom?" "+x.nom:""}</option>`).join("");showIns()}
+function showIns(){const t=$("itype").value,x=S[t].find(o=>o.id===$("iid").value);if(!x){$("ins").textContent="";return}
+ $("ins").textContent=JSON.stringify(x,(k,v)=>typeof v==="number"?+v.toFixed(3):v,1)}
+function loop(){acc+=+$("spd").value/10;let n=0;while(acc>=1&&n<10){tick();acc--;n++}if(n)draw()}
+function toggle(){if(timer){clearInterval(timer);timer=null;$("play").textContent="Reprendre"}else{timer=setInterval(loop,100);$("play").textContent="Pause"}}
+function updateSliders(){const e=S.etats[0];$("tr").value=e.impotRevenu*100;$("tc").value=e.impotSociete*100;$("ta").value=e.allocation*100;lab()}
+function lab(){$("trv").textContent=$("tr").value+" %";$("tcv").textContent=$("tc").value+" %";$("tav").textContent=$("ta").value+" %";$("spdv").textContent=$("spd").value+"/s"}
+["tr","tc","ta","spd"].forEach(id=>$(id).oninput=()=>{lab();const e=S.etats[0];e.impotRevenu=$("tr").value/100;e.impotSociete=$("tc").value/100;e.allocation=$("ta").value/100;S.cfg.etats[0].impotRevenu=e.impotRevenu;S.cfg.etats[0].impotSociete=e.impotSociete;S.cfg.etats[0].allocation=e.allocation});
+$("play").onclick=toggle;$("step").onclick=()=>{tick();draw()};
+$("reset").onclick=()=>{init(JSON.parse($("cfg").value));tick();draw()};
+$("apply").onclick=()=>{try{$("err").textContent="";init(JSON.parse($("cfg").value));tick();draw()}catch(e){$("err").textContent="JSON invalide : "+e.message}};
+$("exp").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($("cfg").value).catch(()=>{});$("exp").textContent="Copié"; setTimeout(()=>$("exp").textContent="Copier le JSON",1200)};
+$("itype").onchange=fillInspector;$("iid").onchange=showIns;
+addEventListener("resize",()=>S&&draw());
+$("cfg").value=JSON.stringify(def,null,1);
+init(JSON.parse(JSON.stringify(def)));tick();draw();
+</script></body></html>
