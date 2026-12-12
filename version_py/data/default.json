@@ -1,0 +1,26 @@
+{
+  "params": {
+    "graine": 42,
+    "nbFoyers": 60,
+    "prixBase": {"alimentation": 300, "industrie": 200, "services": 250},
+    "partConso": {"industrie": 0.45, "services": 0.55},
+    "tauxEpargne": 0.15
+  },
+  "etats": [
+    {"id": "E1", "nom": "Republique A", "impotRevenu": 0.20, "impotSociete": 0.25, "allocation": 0.8, "fonctionnaires": 8}
+  ],
+  "entreprises": [
+    {"id": "F1", "nom": "AgriPlus",   "secteur": "alimentation", "etat": "E1", "employes": 26, "productivite": 8,  "salaire": 1700, "capital": 20000},
+    {"id": "F2", "nom": "Forge Nord", "secteur": "industrie",    "etat": "E1", "employes": 22, "productivite": 12, "salaire": 1800, "capital": 20000},
+    {"id": "F3", "nom": "ServiPro",   "secteur": "services",     "etat": "E1", "employes": 16, "productivite": 10, "salaire": 1800, "capital": 20000},
+    {"id": "F4", "nom": "Cafe & Co",  "secteur": "services",     "etat": "E1", "employes": 10, "productivite": 10, "salaire": 1700, "capital": 12000}
+  ],
+  "types_foyers": [
+    {"type": "seul",         "poids": 0.30, "adultes": 1, "enfants": 0},
+    {"type": "couple",       "poids": 0.20, "adultes": 2, "enfants": 0},
+    {"type": "famille",      "poids": 0.35, "adultes": 2, "enfants": 2},
+    {"type": "monoparental", "poids": 0.10, "adultes": 1, "enfants": 2},
+    {"type": "retraites",    "poids": 0.05, "adultes": 2, "enfants": 0, "ageMin": 66}
+  ],
+  "personnes_extra": []
+}
